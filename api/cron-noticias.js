@@ -13,6 +13,12 @@ export default async function handler(req, res) {
     'Fighiera'
   ];
 
+  const RSS_HEADERS = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8'
+  };
+
   const decodeEntities = (str = '') =>
     str
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
@@ -37,6 +43,58 @@ export default async function handler(req, res) {
     return 'Locales';
   };
 
+  const parseRssXml = (xml = '', locality = '') => {
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+    return items
+      .map((match) => {
+        const block = match[1];
+        const rawTitle = (block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+        const rawDesc = (block.match(/<description>([\s\S]*?)<\/description>/) || [])[1] || '';
+        const pubDateStr = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '';
+        const timestamp = pubDateStr ? new Date(pubDateStr).getTime() : 0;
+
+        const cleanTitle = decodeEntities(rawTitle).replace(/\s+-\s+[^-]+$/, '').trim();
+        const cleanDesc = decodeEntities(rawDesc).replace(/\s+-\s+[^-]+$/, '').trim();
+
+        return {
+          locality,
+          title: cleanTitle,
+          description: cleanDesc,
+          timestamp: Number.isNaN(timestamp) ? 0 : timestamp
+        };
+      })
+      .filter((item) => item.title && item.title.length > 18)
+      .sort((a, b) => b.timestamp - a.timestamp);
+  };
+
+  const fetchLocalityNews = async (locality) => {
+    // Fuente principal: Google News RSS
+    try {
+      const q1 = encodeURIComponent(`${locality} Santa Fe`);
+      const url1 = `https://news.google.com/rss/search?q=${q1}&hl=es-419&gl=AR&ceid=AR:es-419`;
+      const r1 = await fetch(url1, { headers: RSS_HEADERS });
+      if (r1.ok) {
+        const xml1 = await r1.text();
+        const parsed1 = parseRssXml(xml1, locality);
+        if (parsed1.length > 0) return parsed1.slice(0, 12);
+      }
+    } catch {}
+
+    // Fuente de respaldo: Bing News RSS (si Google limita peticiones en ese segundo)
+    try {
+      const q2 = encodeURIComponent(`${locality} Santa Fe Argentina`);
+      const url2 = `https://www.bing.com/news/search?q=${q2}&format=rss&mkt=es-AR`;
+      const r2 = await fetch(url2, { headers: RSS_HEADERS });
+      if (r2.ok) {
+        const xml2 = await r2.text();
+        const parsed2 = parseRssXml(xml2, locality);
+        if (parsed2.length > 0) return parsed2.slice(0, 12);
+      }
+    } catch {}
+
+    return [];
+  };
+
   const evaluateLiveTraffic = async () => {
     const nowTime = new Date().toLocaleTimeString('es-AR', {
       timeZone: 'America/Argentina/Buenos_Aires',
@@ -44,7 +102,6 @@ export default async function handler(req, res) {
       minute: '2-digit'
     });
 
-    // 1. Consultar clima actual para detectar niebla o tormentas que afecten la calzada
     let weatherCode = 0;
     try {
       const wRes = await fetch(
@@ -62,11 +119,11 @@ export default async function handler(req, res) {
     const checkRouteRss = async (searchQuery) => {
       try {
         const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(searchQuery)}&hl=es-419&gl=AR&ceid=AR:es-419`;
-        const r = await fetch(rssUrl);
+        const r = await fetch(rssUrl, { headers: RSS_HEADERS });
         if (!r.ok) return null;
         const xml = await r.text();
         const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
-        const cutoff = Date.now() - 16 * 60 * 60 * 1000; // Últimas 16 horas
+        const cutoff = Date.now() - 16 * 60 * 60 * 1000;
 
         for (const m of items) {
           const block = m[1];
@@ -87,8 +144,8 @@ export default async function handler(req, res) {
     };
 
     const [rp21Incident, auIncident] = await Promise.all([
-      checkRouteRss('"Ruta 21" (corte OR choque OR accidente OR tránsito OR obras OR desvío) Santa Fe when:1d'),
-      checkRouteRss('"Autopista Rosario" ("Buenos Aires" OR "Arroyo Seco" OR "Villa Constitución" OR "General Lagos") (corte OR choque OR accidente OR niebla OR tránsito OR demoras) when:1d')
+      checkRouteRss('Ruta 21 corte choque accidente tránsito Santa Fe'),
+      checkRouteRss('Autopista Rosario Buenos Aires corte choque accidente Arroyo Seco')
     ]);
 
     let rp21 = 'Tránsito Normal';
@@ -221,46 +278,16 @@ export default async function handler(req, res) {
       ? []
       : existingDocs.map((doc) => doc.fields?.title?.stringValue || '').filter(Boolean);
 
-    // 4. Buscar noticias recientes de las 6 ciudades y ordenarlas por fecha más nueva
-    const feedResults = await Promise.all(
-      LOCALITIES.map(async (locality) => {
-        try {
-          const query = encodeURIComponent(`"${locality}" Santa Fe when:7d`);
-          const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=es-419&gl=AR&ceid=AR:es-419`;
-          const response = await fetch(rssUrl);
-          if (!response.ok) return [];
-          const xml = await response.text();
-
-          const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
-          return items
-            .map((match) => {
-              const block = match[1];
-              const rawTitle = (block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
-              const rawDesc = (block.match(/<description>([\s\S]*?)<\/description>/) || [])[1] || '';
-              const pubDateStr = (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '';
-              const timestamp = pubDateStr ? new Date(pubDateStr).getTime() : 0;
-
-              const cleanTitle = decodeEntities(rawTitle).replace(/\s+-\s+[^-]+$/, '').trim();
-              const cleanDesc = decodeEntities(rawDesc).replace(/\s+-\s+[^-]+$/, '').trim();
-
-              return {
-                locality,
-                title: cleanTitle,
-                description: cleanDesc,
-                timestamp: Number.isNaN(timestamp) ? 0 : timestamp
-              };
-            })
-            .sort((a, b) => b.timestamp - a.timestamp)
-            .slice(0, 12);
-        } catch {
-          return [];
-        }
-      })
-    );
+    // 4. Buscar noticias en lotes de 2 ciudades para evitar bloqueos de RSS
+    const feedResults = [];
+    for (let i = 0; i < LOCALITIES.length; i += 2) {
+      const pair = LOCALITIES.slice(i, i + 2);
+      const batch = await Promise.all(pair.map((loc) => fetchLocalityNews(loc)));
+      feedResults.push(...batch);
+    }
 
     const candidates = feedResults
       .flat()
-      .filter((item) => item.title && item.title.length > 20)
       .sort((a, b) => b.timestamp - a.timestamp);
 
     const freshArticles = [];
@@ -269,7 +296,7 @@ export default async function handler(req, res) {
     for (const item of candidates) {
       if (isReset && usedLocalities.has(item.locality)) continue;
 
-      const prefix = item.title.toLowerCase().slice(0, 40);
+      const prefix = item.title.toLowerCase().slice(0, 38);
       const alreadyExists =
         recentTitles.some((t) => t.toLowerCase().includes(prefix)) ||
         freshArticles.some((f) => f.title.toLowerCase().includes(prefix));
