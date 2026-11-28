@@ -1,6 +1,19 @@
 export default async function handler(req, res) {
   const PROJECT_ID = 'el-vocero-portal';
-  const FIREBASE_API_KEY = "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBcxoVHAFmo",
+  let FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
+
+  // Lee automáticamente la clave exacta publicada en tu index.html
+  try {
+    const htmlRes = await fetch('https://el-vocero.vercel.app/');
+    if (htmlRes.ok) {
+      const htmlText = await htmlRes.text();
+      const keyMatch = htmlText.match(/apiKey:\s*["']([^"']+)["']/);
+      if (keyMatch && keyMatch[1]) {
+        FIREBASE_API_KEY = keyMatch[1].trim();
+      }
+    }
+  } catch {}
+
   const isReset = req.query?.limpiar === '1' || (req.url && req.url.includes('limpiar=1'));
   const isTrafficOnly = req.query?.transito === '1' || (req.url && req.url.includes('transito=1'));
 
@@ -68,7 +81,6 @@ export default async function handler(req, res) {
   };
 
   const fetchLocalityNews = async (locality) => {
-    // Fuente principal: Google News RSS
     try {
       const q1 = encodeURIComponent(`${locality} Santa Fe`);
       const url1 = `https://news.google.com/rss/search?q=${q1}&hl=es-419&gl=AR&ceid=AR:es-419`;
@@ -80,7 +92,6 @@ export default async function handler(req, res) {
       }
     } catch {}
 
-    // Fuente de respaldo: Bing News RSS (si Google limita peticiones en ese segundo)
     try {
       const q2 = encodeURIComponent(`${locality} Santa Fe Argentina`);
       const url2 = `https://www.bing.com/news/search?q=${q2}&format=rss&mkt=es-AR`;
@@ -185,7 +196,6 @@ export default async function handler(req, res) {
   };
 
   try {
-    // 1. Autenticar de forma anónima en Firebase
     const authRes = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`,
       {
@@ -207,7 +217,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Actualizar estado en tiempo real de Ruta 21 y Autopista Rosario - Buenos Aires
     const liveRoutes = await evaluateLiveTraffic();
     try {
       const cfgRes = await fetch(
@@ -254,7 +263,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 3. Leer noticias existentes (y borrar todas si se pidió ?limpiar=1)
     const existingRes = await fetch(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles?pageSize=300&key=${FIREBASE_API_KEY}`
     );
@@ -278,7 +286,6 @@ export default async function handler(req, res) {
       ? []
       : existingDocs.map((doc) => doc.fields?.title?.stringValue || '').filter(Boolean);
 
-    // 4. Buscar noticias en lotes de 2 ciudades para evitar bloqueos de RSS
     const feedResults = [];
     for (let i = 0; i < LOCALITIES.length; i += 2) {
       const pair = LOCALITIES.slice(i, i + 2);
@@ -320,7 +327,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 5. Guardar en Firestore
     const publishedTitles = [];
 
     for (let i = 0; i < freshArticles.length; i++) {
