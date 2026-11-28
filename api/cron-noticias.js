@@ -108,7 +108,10 @@ export default async function handler(req, res) {
       `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Referer': 'https://el-vocero-portal.firebaseapp.com/'
+        },
         body: JSON.stringify({ returnSecureToken: true })
       }
     );
@@ -118,7 +121,8 @@ export default async function handler(req, res) {
     if (!idToken) {
       return res.status(500).json({
         ok: false,
-        error: 'Activá el inicio de sesión Anónimo en Firebase Authentication.'
+        error: authData?.error?.message || 'Error de autenticación en Firebase',
+        detalle: authData
       });
     }
 
