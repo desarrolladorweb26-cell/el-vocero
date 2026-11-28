@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   const PROJECT_ID = 'el-vocero-portal';
-  const FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
+  const FIREBASE_API_KEY = "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBcxoVHAFmo",
   const isReset = req.query?.limpiar === '1' || (req.url && req.url.includes('limpiar=1'));
   const isTrafficOnly = req.query?.transito === '1' || (req.url && req.url.includes('transito=1'));
 
