@@ -1,6 +1,5 @@
 export default async function handler(req, res) {
   const PROJECT_ID = 'el-vocero-portal';
-  const FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
 
   const LOCALITIES = [
     'Arroyo Seco',
@@ -36,6 +35,36 @@ export default async function handler(req, res) {
   };
 
   try {
+    // 0. Extraer la apiKey exacta directamente desde tu index.html publicado
+    let FIREBASE_API_KEY = '';
+    const sources = [
+      'https://el-vocero.vercel.app/',
+      'https://raw.githubusercontent.com/desarrolladorweb26-cell/el-vocero/main/index.html'
+    ];
+
+    for (const url of sources) {
+      try {
+        const htmlRes = await fetch(url);
+        if (htmlRes.ok) {
+          const html = await htmlRes.text();
+          const match = html.match(/apiKey:\s*["']([^"']+)["']/);
+          if (match && match[1]) {
+            FIREBASE_API_KEY = match[1].trim();
+            break;
+          }
+        }
+      } catch {
+        // Probar siguiente origen
+      }
+    }
+
+    if (!FIREBASE_API_KEY) {
+      return res.status(500).json({
+        ok: false,
+        error: 'No se encontró la apiKey en index.html. Verificá que esté guardada en GitHub.'
+      });
+    }
+
     // 1. Leer noticias ya publicadas en Firebase para no repetir ninguna
     const existingRes = await fetch(
       `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles?pageSize=40&key=${FIREBASE_API_KEY}`
@@ -61,7 +90,6 @@ export default async function handler(req, res) {
             const rawTitle = (block.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
             const rawDesc = (block.match(/<description>([\s\S]*?)<\/description>/) || [])[1] || '';
 
-            // Limpiar el nombre de cualquier medio externo al final del titular
             const cleanTitle = decodeEntities(rawTitle).replace(/\s+-\s+[^-]+$/, '').trim();
             const cleanDesc = decodeEntities(rawDesc).replace(/\s+-\s+[^-]+$/, '').trim();
 
@@ -110,7 +138,7 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Referer': 'https://el-vocero-portal.firebaseapp.com/'
+          'Referer': 'https://el-vocero.vercel.app/'
         },
         body: JSON.stringify({ returnSecureToken: true })
       }
@@ -150,7 +178,7 @@ export default async function handler(req, res) {
       ];
 
       const saveRes = await fetch(
-        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles/${articleId}`,
+        `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles/${articleId}?key=${FIREBASE_API_KEY}`,
         {
           method: 'PATCH',
           headers: {
@@ -182,6 +210,9 @@ export default async function handler(req, res) {
 
       if (saveRes.ok) {
         publishedTitles.push(`${art.locality}: ${art.title}`);
+      } else {
+        const errText = await saveRes.text();
+        return res.status(500).json({ ok: false, error: 'Error al guardar en Firestore', detalle: errText });
       }
     }
 
