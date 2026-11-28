@@ -1,8 +1,20 @@
 export default async function handler(req, res) {
-  const PROJECT_ID = 'el-vocero-portal';
-  const FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
+  let PROJECT_ID = 'el-vocero-portal';
+  let FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
   const isReset = req.query?.limpiar === '1' || (req.url && req.url.includes('limpiar=1'));
   const isTrafficOnly = req.query?.transito === '1' || (req.url && req.url.includes('transito=1'));
+
+  // Leer automáticamente la apiKey exacta desde index.html publicado
+  try {
+    const siteRes = await fetch('https://el-vocero.vercel.app/');
+    if (siteRes.ok) {
+      const html = await siteRes.text();
+      const keyMatch = html.match(/apiKey:\s*["']([^"']+)["']/);
+      const projMatch = html.match(/projectId:\s*["']([^"']+)["']/);
+      if (keyMatch && keyMatch[1]) FIREBASE_API_KEY = keyMatch[1].trim();
+      if (projMatch && projMatch[1]) PROJECT_ID = projMatch[1].trim();
+    }
+  } catch {}
 
   const LOCALITIES = [
     'Arroyo Seco',
