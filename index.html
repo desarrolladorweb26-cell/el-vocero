@@ -1588,13 +1588,14 @@
 
         // Credenciales de Firebase de El Vocero
         const firebaseConfig = {
-  apiKey: "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBcxoVHAFmo",
-  authDomain: "el-vocero-portal.firebaseapp.com",
-  projectId: "el-vocero-portal",
-  storageBucket: "el-vocero-portal.firebasestorage.app",
-  messagingSenderId: "763921892115",
-  appId: "1:763921892115:web:eb286adb4c14c30a6210e6"
-};
+            apiKey: "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo",
+            authDomain: "el-vocero-portal.firebaseapp.com",
+            projectId: "el-vocero-portal",
+            storageBucket: "el-vocero-portal.firebasestorage.app",
+            messagingSenderId: "763921892115",
+            appId: "1:763921892115:web:eb286adb4c14c30a6210e6"
+        };
+        const userFirebaseConfig = firebaseConfig;
 
         const SYNC_INTERVAL_MS = 15 * 60 * 1000;
         const LOCAL_COMMERCE_KEY = 'el_vocero_commerce_directory_v2';
@@ -1674,6 +1675,8 @@
         const app = {
             db: null,
             auth: null,
+            activeConfig: null,
+            restAuthToken: null,
             firebaseReady: false,
             cloudArticlesLoaded: false,
             manualClearedArticles: false,
@@ -1763,7 +1766,7 @@
             },
 
             // =================================================================
-            // CONEXIÓN CON FIREBASE CLOUD
+            // CONEXIÓN CON FIREBASE CLOUD (LECTURA INMEDIATA + REST FALLBACK)
             // =================================================================
             getCloudPaths() {
                 if (typeof __app_id !== 'undefined' && __app_id) {
@@ -1789,21 +1792,102 @@
                     }
 
                     if (!configToUse) return;
+                    this.activeConfig = configToUse;
 
                     const firebaseApp = initializeApp(configToUse);
                     this.db = getFirestore(firebaseApp);
                     this.auth = getAuth(firebaseApp);
 
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(this.auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(this.auth);
-                    }
-
+                    // Activar lectura en tiempo real de inmediato sin bloquear por Auth
                     this.firebaseReady = true;
                     this.subscribeToFirestore();
+                    this.fetchArticlesDirectRest();
+
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(this.auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(this.auth);
+                        }
+                    } catch (authErr) {
+                        console.debug('Auth SDK opcional, usando respaldo REST:', authErr);
+                    }
                 } catch (err) {
                     console.debug('Modo local activo:', err);
+                }
+            },
+
+            async getRestWriteToken() {
+                if (this.auth && this.auth.currentUser) {
+                    try {
+                        return await this.auth.currentUser.getIdToken();
+                    } catch {}
+                }
+                if (this.restAuthToken) return this.restAuthToken;
+                const cfg = this.activeConfig || userFirebaseConfig;
+                try {
+                    const res = await fetch(
+                        `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${cfg.apiKey}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ returnSecureToken: true })
+                        }
+                    );
+                    const data = await res.json();
+                    if (data.idToken) {
+                        this.restAuthToken = data.idToken;
+                        return data.idToken;
+                    }
+                } catch {}
+                return null;
+            },
+
+            async fetchArticlesDirectRest() {
+                const cfg = this.activeConfig || userFirebaseConfig;
+                if (!cfg || !cfg.projectId || !cfg.apiKey) return;
+                try {
+                    const res = await fetch(
+                        `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/el_vocero_articles?pageSize=200&key=${cfg.apiKey}`
+                    );
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const docs = data.documents || [];
+                    const parsedList = docs.map((d) => {
+                        const f = d.fields || {};
+                        const idNum = Number(f.id?.integerValue || f.id?.stringValue || Date.now());
+                        const docId = d.name.split('/').pop();
+                        const contentArr = (f.content?.arrayValue?.values || [])
+                            .map((v) => v.stringValue || '')
+                            .filter(Boolean);
+
+                        return {
+                            id: idNum,
+                            docId,
+                            title: f.title?.stringValue || '',
+                            subtitle: f.subtitle?.stringValue || '',
+                            locality: f.locality?.stringValue || 'Región',
+                            category: f.category?.stringValue || 'Locales',
+                            placement: f.placement?.stringValue || 'grid',
+                            author: 'Redacción El Vocero',
+                            publishedAt: f.publishedAt?.stringValue || 'Hoy',
+                            createdAt: Number(f.createdAt?.integerValue || idNum),
+                            views: Number(f.views?.integerValue || 1),
+                            image: f.image?.stringValue || '',
+                            content: contentArr
+                        };
+                    }).filter((a) => a.title);
+
+                    if (parsedList.length > 0) {
+                        parsedList.sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id));
+                        this.state.articles = parsedList;
+                        this.cloudArticlesLoaded = true;
+                        this.renderArticles();
+                        this.renderMostRead();
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                } catch (e) {
+                    console.debug('REST read fallback:', e);
                 }
             },
 
@@ -1873,7 +1957,10 @@
                     if (cloudArticles.length === 0 && !this.isSyncingNews && !this.manualClearedArticles) {
                         this.runRegionalNewsSync(false);
                     }
-                }, (err) => console.debug('Firestore articles:', err));
+                }, (err) => {
+                    console.debug('Firestore articles listener:', err);
+                    this.fetchArticlesDirectRest();
+                });
             },
 
             async saveSettingsToCloud() {
@@ -1906,21 +1993,68 @@
 
             async saveArticleToCloud(article) {
                 if (!this.firebaseReady) return;
+                const docKey = String(article.docId || article.id);
+                const cleanArticle = { ...article, docId: docKey, author: 'Redacción El Vocero' };
                 try {
                     const { articlesCol } = this.getCloudPaths();
-                    const docKey = String(article.docId || article.id);
-                    const cleanArticle = { ...article, docId: docKey, author: 'Redacción El Vocero' };
                     await setDoc(doc(articlesCol, docKey), cleanArticle);
-                } catch (e) {}
+                } catch {
+                    const cfg = this.activeConfig || userFirebaseConfig;
+                    const token = await this.getRestWriteToken();
+                    if (!cfg || !token) return;
+                    const paragraphs = Array.isArray(cleanArticle.content) ? cleanArticle.content : [String(cleanArticle.content || '')];
+                    await fetch(
+                        `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/el_vocero_articles/${docKey}?key=${cfg.apiKey}`,
+                        {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({
+                                fields: {
+                                    id: { integerValue: String(cleanArticle.id) },
+                                    docId: { stringValue: docKey },
+                                    title: { stringValue: cleanArticle.title },
+                                    subtitle: { stringValue: cleanArticle.subtitle || '' },
+                                    locality: { stringValue: cleanArticle.locality || 'Arroyo Seco' },
+                                    category: { stringValue: cleanArticle.category || 'Locales' },
+                                    placement: { stringValue: cleanArticle.placement || 'grid' },
+                                    author: { stringValue: 'Redacción El Vocero' },
+                                    publishedAt: { stringValue: cleanArticle.publishedAt || 'Hoy' },
+                                    createdAt: { integerValue: String(cleanArticle.createdAt || cleanArticle.id) },
+                                    views: { integerValue: String(cleanArticle.views || 1) },
+                                    image: { stringValue: cleanArticle.image || '' },
+                                    content: {
+                                        arrayValue: {
+                                            values: paragraphs.map((p) => ({ stringValue: String(p) }))
+                                        }
+                                    }
+                                }
+                            })
+                        }
+                    );
+                }
             },
 
             async deleteArticleFromCloud(article) {
                 if (!this.firebaseReady || !article) return;
+                const docKey = String(article.docId || article.id);
                 try {
                     const { articlesCol } = this.getCloudPaths();
-                    const docKey = String(article.docId || article.id);
                     await deleteDoc(doc(articlesCol, docKey));
-                } catch (e) {}
+                } catch {
+                    const cfg = this.activeConfig || userFirebaseConfig;
+                    const token = await this.getRestWriteToken();
+                    if (!cfg || !token) return;
+                    await fetch(
+                        `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/el_vocero_articles/${docKey}?key=${cfg.apiKey}`,
+                        {
+                            method: 'DELETE',
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        }
+                    );
+                }
             },
 
             // =================================================================
@@ -1983,6 +2117,7 @@
                     const res = await fetch('/api/cron-noticias?limpiar=1');
                     const data = await res.json();
                     if (data.ok) {
+                        await this.fetchArticlesDirectRest();
                         this.showToast(`Listo: ${data.publishedCount || 0} noticias nuevas publicadas.`);
                         this.closeAIDrawer();
                     } else {
@@ -3783,6 +3918,7 @@
                 try {
                     const res = await fetch('/api/cron-noticias');
                     const data = await res.json();
+                    await this.fetchArticlesDirectRest();
                     if (manual) {
                         if (data.ok && data.publishedCount > 0) {
                             this.showToast(`Se publicaron ${data.publishedCount} noticias nuevas.`);
