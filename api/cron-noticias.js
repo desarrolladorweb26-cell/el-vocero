@@ -1,5 +1,6 @@
 export default async function handler(req, res) {
   const PROJECT_ID = 'el-vocero-portal';
+  const isReset = req.query?.limpiar === '1' || (req.url && req.url.includes('limpiar=1'));
 
   const LOCALITIES = [
     'Arroyo Seco',
@@ -65,16 +66,54 @@ export default async function handler(req, res) {
       });
     }
 
-    // 1. Leer noticias ya publicadas en Firebase para no repetir ninguna
+    // 1. Autenticar de forma anónima en Firebase
+    const authRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Referer': 'https://el-vocero.vercel.app/'
+        },
+        body: JSON.stringify({ returnSecureToken: true })
+      }
+    );
+    const authData = await authRes.json();
+    const idToken = authData.idToken;
+
+    if (!idToken) {
+      return res.status(500).json({
+        ok: false,
+        error: authData?.error?.message || 'Error de autenticación en Firebase',
+        detalle: authData
+      });
+    }
+
+    // 2. Leer noticias existentes (y borrar todas si se pidió ?limpiar=1)
     const existingRes = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles?pageSize=40&key=${FIREBASE_API_KEY}`
+      `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/el_vocero_articles?pageSize=200&key=${FIREBASE_API_KEY}`
     );
     const existingData = await existingRes.json();
-    const recentTitles = (existingData.documents || [])
-      .map((doc) => doc.fields?.title?.stringValue || '')
-      .filter(Boolean);
+    const existingDocs = existingData.documents || [];
+    let deletedCount = 0;
 
-    // 2. Buscar noticias reales recientes de las 6 ciudades
+    if (isReset && existingDocs.length > 0) {
+      await Promise.all(
+        existingDocs.map((doc) =>
+          fetch(`https://firestore.googleapis.com/v1/${doc.name}?key=${FIREBASE_API_KEY}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${idToken}` }
+          })
+        )
+      );
+      deletedCount = existingDocs.length;
+    }
+
+    const recentTitles = isReset
+      ? []
+      : existingDocs.map((doc) => doc.fields?.title?.stringValue || '').filter(Boolean);
+
+    // 3. Buscar noticias reales recientes de las 6 ciudades
     const feedResults = await Promise.all(
       LOCALITIES.map(async (locality) => {
         try {
@@ -109,9 +148,13 @@ export default async function handler(req, res) {
       .flat()
       .filter((item) => item.title && item.title.length > 20);
 
-    // Filtrar noticias que ya estén publicadas
+    // Filtrar noticias nuevas (si es limpieza total, toma 1 noticia fresca por cada ciudad)
     const freshArticles = [];
+    const usedLocalities = new Set();
+
     for (const item of candidates) {
+      if (isReset && usedLocalities.has(item.locality)) continue;
+
       const prefix = item.title.toLowerCase().slice(0, 42);
       const alreadyExists =
         recentTitles.some((t) => t.toLowerCase().includes(prefix)) ||
@@ -119,38 +162,19 @@ export default async function handler(req, res) {
 
       if (!alreadyExists) {
         freshArticles.push(item);
+        usedLocalities.add(item.locality);
       }
-      if (freshArticles.length >= 2) break;
+
+      const limit = isReset ? LOCALITIES.length : 2;
+      if (freshArticles.length >= limit) break;
     }
 
     if (freshArticles.length === 0) {
       return res.status(200).json({
         ok: true,
+        deletedCount,
         publishedCount: 0,
         message: 'El portal ya está al día con las últimas noticias.'
-      });
-    }
-
-    // 3. Autenticar de forma anónima en Firebase para guardar
-    const authRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Referer': 'https://el-vocero.vercel.app/'
-        },
-        body: JSON.stringify({ returnSecureToken: true })
-      }
-    );
-    const authData = await authRes.json();
-    const idToken = authData.idToken;
-
-    if (!idToken) {
-      return res.status(500).json({
-        ok: false,
-        error: authData?.error?.message || 'Error de autenticación en Firebase',
-        detalle: authData
       });
     }
 
@@ -192,7 +216,7 @@ export default async function handler(req, res) {
               subtitle: { stringValue: subtitle },
               locality: { stringValue: art.locality },
               category: { stringValue: category },
-              placement: { stringValue: 'grid' },
+              placement: { stringValue: isReset && i === 0 ? 'hero' : 'grid' },
               author: { stringValue: 'Redacción El Vocero' },
               publishedAt: { stringValue: `Hoy ${nowTime} hs` },
               createdAt: { integerValue: String(articleId) },
@@ -218,6 +242,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      deletedCount,
       publishedCount: publishedTitles.length,
       published: publishedTitles
     });
