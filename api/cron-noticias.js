@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   const PROJECT_ID = 'el-vocero-portal';
-  const FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1v1f3esYBCxoVHAFmo';
+  const FIREBASE_API_KEY = 'AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo';
 
   const LOCALITIES = [
     'Arroyo Seco',
