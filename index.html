@@ -2580,7 +2580,7 @@
 
             selectCategory(cat) {
                 this.state.selectedCategory = cat;
-                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+                this.state.activeView = 'home';
                 this.switchMainView('home');
                 this.renderNavigation();
                 this.renderArticles();
@@ -2589,25 +2589,52 @@
 
             selectLocality(loc) {
                 this.state.selectedLocality = loc;
-                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+                this.state.activeView = 'home';
                 this.switchMainView('home');
                 this.renderNavigation();
                 this.renderArticles();
                 if (window.lucide) window.lucide.createIcons();
             },
 
-            handleSearchInput(query) {
-                this.state.searchQuery = query.trim().toLowerCase();
+            handleSearchInput(val) {
+                this.state.searchQuery = (val || '').trim().toLowerCase();
                 if (this.state.activeView !== 'home') {
                     this.switchMainView('home');
-                    this.renderNavigation();
                 }
                 this.renderArticles();
                 if (window.lucide) window.lucide.createIcons();
             },
 
+            areTitlesSimilar(titleA = '', titleB = '') {
+                const normalize = (s) => String(s || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                const a = normalize(titleA);
+                const b = normalize(titleB);
+                if (!a || !b) return false;
+                if (a === b) return true;
+                if (a.length >= 25 && b.includes(a.slice(0, 28))) return true;
+                if (b.length >= 25 && a.includes(b.slice(0, 28))) return true;
+
+                const stop = new Set(['para', 'como', 'sobre', 'entre', 'desde', 'hasta', 'tras', 'santa', 'arroyo', 'seco', 'rosario', 'general', 'lagos', 'pueblo', 'esther', 'alvear', 'fighiera']);
+                const wordsA = [...new Set(a.split(' ').filter(w => w.length > 3 && !stop.has(w)))];
+                const wordsB = new Set(b.split(' ').filter(w => w.length > 3 && !stop.has(w)));
+                if (wordsA.length === 0 || wordsB.size === 0) return false;
+
+                let shared = 0;
+                for (const w of wordsA) {
+                    if (wordsB.has(w)) shared++;
+                }
+                return shared >= 3 && (shared / Math.min(wordsA.length, wordsB.size)) >= 0.5;
+            },
+
             getFilteredArticles() {
-                return this.state.articles.filter(art => {
+                const uniqueList = [];
+                for (const art of this.state.articles) {
                     const matchCat = this.state.selectedCategory === 'Portada' || art.category === this.state.selectedCategory;
                     const matchLoc = this.state.selectedLocality === 'Todas' || art.locality === this.state.selectedLocality;
                     const q = this.state.searchQuery;
@@ -2615,8 +2642,12 @@
                         (art.title || '').toLowerCase().includes(q) ||
                         (art.subtitle || '').toLowerCase().includes(q) ||
                         (art.locality || '').toLowerCase().includes(q);
-                    return matchCat && matchLoc && matchSearch;
-                });
+                    if (!matchCat || !matchLoc || !matchSearch) continue;
+
+                    const isDuplicate = uniqueList.some(existing => this.areTitlesSimilar(existing.title, art.title));
+                    if (!isDuplicate) uniqueList.push(art);
+                }
+                return uniqueList;
             },
 
             renderArticles() {
