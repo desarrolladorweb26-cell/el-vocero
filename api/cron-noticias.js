@@ -46,6 +46,40 @@ export default async function handler(req, res) {
       .replace(/\s+/g, ' ')
       .trim();
 
+  const normalizeForCompare = (str = '') =>
+    str
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const areTitlesSimilar = (titleA = '', titleB = '') => {
+    const a = normalizeForCompare(titleA);
+    const b = normalizeForCompare(titleB);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.length >= 25 && b.includes(a.slice(0, 28))) return true;
+    if (b.length >= 25 && a.includes(b.slice(0, 28))) return true;
+
+    const stopWords = new Set([
+      'para', 'como', 'sobre', 'entre', 'desde', 'hasta', 'tras', 'ante',
+      'bajo', 'contra', 'segun', 'santa', 'arroyo', 'seco', 'rosario',
+      'general', 'lagos', 'pueblo', 'esther', 'alvear', 'fighiera'
+    ]);
+    const wordsA = [...new Set(a.split(' ').filter((w) => w.length > 3 && !stopWords.has(w)))];
+    const wordsB = new Set(b.split(' ').filter((w) => w.length > 3 && !stopWords.has(w)));
+    if (wordsA.length === 0 || wordsB.size === 0) return false;
+
+    let shared = 0;
+    for (const w of wordsA) {
+      if (wordsB.has(w)) shared++;
+    }
+    const minLen = Math.min(wordsA.length, wordsB.size);
+    return shared >= 3 && shared / minLen >= 0.5;
+  };
+
   const detectCategory = (text = '') => {
     const t = text.toLowerCase();
     if (/robo|polic|detenido|choque|accidente|siniestro|fiscal|juzgado|crimen|asalto|incendio|bomberos/.test(t)) return 'Policiales';
@@ -270,6 +304,41 @@ export default async function handler(req, res) {
     const existingDocs = existingData.documents || [];
     let deletedCount = 0;
 
+    const areTitlesSimilar = (titleA = '', titleB = '') => {
+      const normalize = (s) =>
+        String(s || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+      const a = normalize(titleA);
+      const b = normalize(titleB);
+      if (!a || !b) return false;
+      if (a === b) return true;
+      if (a.length >= 24 && b.includes(a.slice(0, 26))) return true;
+      if (b.length >= 24 && a.includes(b.slice(0, 26))) return true;
+
+      const stopWords = new Set([
+        'para', 'como', 'sobre', 'entre', 'desde', 'hasta', 'tras', 'contra',
+        'santa', 'arroyo', 'seco', 'rosario', 'general', 'lagos', 'pueblo',
+        'esther', 'alvear', 'fighiera', 'region', 'provincia', 'ciudad'
+      ]);
+      const wordsA = [...new Set(a.split(' ').filter((w) => w.length > 3 && !stopWords.has(w)))];
+      const wordsB = new Set(b.split(' ').filter((w) => w.length > 3 && !stopWords.has(w)));
+      if (wordsA.length === 0 || wordsB.size === 0) return false;
+
+      let shared = 0;
+      for (const w of wordsA) {
+        if (wordsB.has(w)) shared++;
+      }
+      return shared >= 3 && shared / Math.min(wordsA.length, wordsB.size) >= 0.45;
+    };
+
+    const recentTitles = [];
+
     if (isReset && existingDocs.length > 0) {
       await Promise.all(
         existingDocs.map((doc) =>
@@ -280,11 +349,38 @@ export default async function handler(req, res) {
         )
       );
       deletedCount = existingDocs.length;
-    }
+    } else if (existingDocs.length > 0) {
+      // Ordenar de la más reciente a la más antigua y eliminar copias duplicadas ya guardadas
+      const sortedDocs = [...existingDocs].sort((a, b) => {
+        const idA = Number(a.fields?.createdAt?.integerValue || a.fields?.id?.integerValue || 0);
+        const idB = Number(b.fields?.createdAt?.integerValue || b.fields?.id?.integerValue || 0);
+        return idB - idA;
+      });
 
-    const recentTitles = isReset
-      ? []
-      : existingDocs.map((doc) => doc.fields?.title?.stringValue || '').filter(Boolean);
+      const duplicateDocs = [];
+      for (const doc of sortedDocs) {
+        const title = doc.fields?.title?.stringValue || '';
+        if (!title) continue;
+        const isDup = recentTitles.some((existingTitle) => areTitlesSimilar(existingTitle, title));
+        if (isDup) {
+          duplicateDocs.push(doc);
+        } else {
+          recentTitles.push(title);
+        }
+      }
+
+      if (duplicateDocs.length > 0) {
+        await Promise.all(
+          duplicateDocs.map((doc) =>
+            fetch(`https://firestore.googleapis.com/v1/${doc.name}?key=${FIREBASE_API_KEY}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${idToken}` }
+            })
+          )
+        );
+        deletedCount = duplicateDocs.length;
+      }
+    }
 
     const feedResults = [];
     for (let i = 0; i < LOCALITIES.length; i += 2) {
@@ -303,10 +399,9 @@ export default async function handler(req, res) {
     for (const item of candidates) {
       if (isReset && usedLocalities.has(item.locality)) continue;
 
-      const prefix = item.title.toLowerCase().slice(0, 38);
       const alreadyExists =
-        recentTitles.some((t) => t.toLowerCase().includes(prefix)) ||
-        freshArticles.some((f) => f.title.toLowerCase().includes(prefix));
+        recentTitles.some((t) => areTitlesSimilar(t, item.title)) ||
+        freshArticles.some((f) => areTitlesSimilar(f.title, item.title));
 
       if (!alreadyExists) {
         freshArticles.push(item);
