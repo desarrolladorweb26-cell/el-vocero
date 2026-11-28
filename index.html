@@ -37,18 +37,6 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        @keyframes tickerSlide {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-        }
-        .ticker-animate {
-            display: inline-flex;
-            white-space: nowrap;
-            animation: tickerSlide 30s linear infinite;
-        }
-        .ticker-animate:hover {
-            animation-play-state: paused;
-        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-red-600 selection:text-white">
@@ -58,61 +46,66 @@
          ===================================================================== -->
     <div id="admin-control-bar" class="hidden sticky top-0 z-50 bg-slate-950 text-white border-b border-slate-800 shadow-lg">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span class="inline-flex items-center gap-1.5 bg-red-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> cPanel Editorial
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> cPanel
                 </span>
 
-                <button id="toggle-edit-btn" onclick="app.toggleEditMode()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                <button id="toggle-edit-btn" onclick="app.toggleEditMode()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span id="edit-mode-label">Modo Edición: OFF</span>
+                    <span id="edit-mode-label">Edición: OFF</span>
                 </button>
 
-                <button onclick="app.openArticleEditorModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white transition">
+                <button onclick="app.openArticleEditorModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white transition">
                     <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                     <span>Nueva Nota</span>
                 </button>
 
-                <button onclick="app.openAIDrawer('writer')" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                <button onclick="app.openAIDrawer('writer')" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     <span>Redactor IA</span>
                 </button>
 
-                <button onclick="app.openAIDrawer('drafts')" class="flex items-center gap-1.5 text-[11px] sm:text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-2.5 sm:px-3 py-1 rounded-full transition">
+                <button onclick="app.runRegionalNewsSync(true)" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Actualizar Noticias</span>
+                </button>
+
+                <button onclick="app.openAIDrawer('drafts')" class="flex items-center gap-1.5 text-[11px] sm:text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-full transition">
                     <i data-lucide="inbox" class="w-3.5 h-3.5"></i>
                     <span>Borradores: <strong id="drafts-count-badge">0</strong></span>
                 </button>
 
-                <button onclick="app.openReportsInboxModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-2.5 sm:px-3 py-1 rounded-full transition">
+                <button onclick="app.openReportsInboxModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 px-2.5 py-1 rounded-full transition">
                     <i data-lucide="camera" class="w-3.5 h-3.5"></i>
                     <span>Reportes: <strong id="reports-count-badge">0</strong></span>
                 </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span id="sync-timer-pill" class="hidden md:inline-flex items-center gap-1 text-[11px] bg-slate-900 border border-slate-700 text-emerald-400 px-2.5 py-1 rounded-lg font-mono">
-                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                    <span id="sync-countdown-label">Auto 15m: 15:00</span>
-                </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="app.openBreakingNewsModal()" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">
+                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                    <span>Último Momento</span>
+                </button>
 
-                <button onclick="app.openAdsManagerModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
+                <button onclick="app.openAdsManagerModal()" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
                     <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
                     <span>Publicidad</span>
                 </button>
 
-                <button onclick="app.openCommerceManagerModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition">
+                <button onclick="app.openCommerceManagerModal()" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition">
                     <i data-lucide="store" class="w-3.5 h-3.5"></i>
-                    <span>Guía Comercial</span>
+                    <span>Guía</span>
                 </button>
 
-                <button onclick="app.openBrandingModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                <button onclick="app.openBrandingModal()" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                     <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Identidad y Rutas</span>
+                    <span class="hidden sm:inline">Identidad y Divisas</span>
                 </button>
 
-                <button onclick="app.openPasswordModal()" class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                <button onclick="app.openPasswordModal()" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                     <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span class="hidden sm:inline">Clave Admin</span>
+                    <span class="hidden sm:inline">Clave</span>
                 </button>
 
                 <button onclick="app.logoutAdmin()" class="flex items-center gap-1 text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-800 transition">
@@ -124,7 +117,7 @@
     </div>
 
     <!-- =====================================================================
-         CINTA DE ÚLTIMO MOMENTO + COTIZACIONES FINANCIERAS
+         CINTA DE ÚLTIMO MOMENTO (CON EDICIÓN RÁPIDA EN cPANEL)
          ===================================================================== -->
     <div class="bg-red-700 text-white text-xs border-b border-red-800">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-3">
@@ -137,8 +130,19 @@
                         Cobertura permanente en Rosario, Arroyo Seco, General Lagos, Pueblo Esther, Alvear y Fighiera.
                     </p>
                 </div>
+                <button id="breaking-quick-edit-btn" onclick="app.openBreakingNewsModal()" class="hidden shrink-0 inline-flex items-center gap-1 bg-white/20 hover:bg-white/30 text-white font-bold text-[10px] px-2 py-0.5 rounded transition">
+                    <i data-lucide="edit-2" class="w-3 h-3"></i> Editar
+                </button>
             </div>
-            <div id="financial-ticker" class="hidden lg:flex items-center gap-4 shrink-0 text-[11px] font-medium text-red-100"></div>
+            <div id="financial-ticker" class="hidden xl:flex items-center gap-4 shrink-0 text-[11px] font-medium text-red-100"></div>
+        </div>
+    </div>
+
+    <!-- BARRA DE DIVISAS EN VIVO (VISIBLE EN TODOS LOS DISPOSITIVOS) -->
+    <div class="bg-slate-900 text-slate-200 text-[11px] border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+            <div id="financial-ticker-bar" class="flex items-center gap-4 sm:gap-6 whitespace-nowrap"></div>
+            <span id="financial-updated-time" class="text-[10px] text-slate-400 shrink-0 hidden sm:inline">Cotizaciones al día</span>
         </div>
     </div>
 
@@ -306,11 +310,16 @@
 
                     <!-- Grilla General de Noticias -->
                     <section>
-                        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-900 pb-2 mb-5">
                             <h2 id="grid-section-heading" class="font-editorial text-xl sm:text-2xl font-black text-slate-900">
                                 Últimas Noticias de la Región
                             </h2>
-                            <span id="articles-counter-label" class="text-xs font-semibold text-slate-500"></span>
+                            <div class="flex items-center gap-3">
+                                <button id="clear-all-articles-btn" onclick="app.deleteAllArticles()" class="hidden text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 px-2.5 py-1 rounded-lg transition">
+                                    Eliminar todas las notas
+                                </button>
+                                <span id="articles-counter-label" class="text-xs font-semibold text-slate-500"></span>
+                            </div>
                         </div>
                         <div id="articles-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
                     </section>
@@ -356,11 +365,14 @@
                                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
                                 <span>Volver a Portada</span>
                             </button>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <span id="reader-locality-badge" class="text-xs font-extrabold uppercase tracking-wider bg-slate-900 text-white px-2.5 py-1 rounded-md"></span>
                                 <span id="reader-category-badge" class="text-xs font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-md"></span>
                                 <button id="reader-edit-btn" onclick="app.editActiveArticle()" class="hidden inline-flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg">
-                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Editar Nota
+                                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Editar
+                                </button>
+                                <button id="reader-delete-btn" onclick="app.deleteActiveArticle()" class="hidden inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1 rounded-lg">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar
                                 </button>
                             </div>
                         </div>
@@ -432,7 +444,6 @@
                             </button>
                         </div>
 
-                        <!-- Buscador y Filtro de Zonas -->
                         <div class="space-y-3">
                             <div class="relative">
                                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -542,7 +553,7 @@
             <!-- COLUMNA LATERAL DERECHA (4 COLUMNAS EN DESKTOP) -->
             <aside class="lg:col-span-4 space-y-6">
 
-                <!-- WIDGET: FARMACIA DE TURNO HOY (ROTACIÓN AUTOMÁTICA DIARIA) -->
+                <!-- WIDGET: FARMACIA DE TURNO HOY -->
                 <div class="bg-white rounded-2xl border-2 border-emerald-600/30 overflow-hidden shadow-sm">
                     <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -694,7 +705,6 @@
 
             <div class="pt-6 flex items-center justify-between text-xs text-slate-500">
                 <span>© <span id="footer-year">2026</span> El Vocero — Todos los derechos reservados.</span>
-                <!-- Ícono discreto exclusivo para abrir cPanel -->
                 <button onclick="app.openLoginModal()" title="Administración" aria-label="Administración" class="p-2 text-slate-700 hover:text-slate-400 rounded-lg transition">
                     <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                 </button>
@@ -703,7 +713,7 @@
     </footer>
 
     <!-- =====================================================================
-         MODAL 1: INICIO DE SESIÓN cPANEL (SIN CREDENCIALES VISIBLES)
+         MODAL 1: INICIO DE SESIÓN cPANEL
          ===================================================================== -->
     <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
@@ -768,7 +778,7 @@
     </div>
 
     <!-- =====================================================================
-         MODAL 3: EDITOR DE NOTICIAS (NUEVA NOTA O EDITAR NOTA EXISTENTE)
+         MODAL 3: EDITOR DE NOTICIAS (EDITAR TODO O ELIMINAR NOTA)
          ===================================================================== -->
     <div id="article-editor-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-8 max-h-[92vh] overflow-y-auto">
@@ -824,7 +834,6 @@
                     </div>
                 </div>
 
-                <!-- Subida de Imagen Opcional desde PC/Celular o URL (Si está vacío, se sube SIN imagen) -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-bold text-slate-700">Fotografía (Opcional — si no cargás, se publica sin imagen)</span>
@@ -848,12 +857,46 @@
                     <textarea id="art-body-input" rows="5" required placeholder="Escribí los párrafos completos de la nota..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="app.closeArticleEditorModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
-                        Cancelar
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button type="button" id="modal-delete-article-btn" onclick="app.deleteEditingArticle()" class="hidden px-4 py-2 rounded-xl text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800">
+                        Eliminar esta Noticia
                     </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="app.closeArticleEditorModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow">
+                            Guardar y Publicar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL RÁPIDO: EDITAR CINTA DE ÚLTIMO MOMENTO
+         ===================================================================== -->
+    <div id="breaking-news-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="bg-red-600 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded">Último Momento</span>
+                    <h3 class="font-bold text-base text-slate-900">Editar Cinta Urgente</h3>
+                </div>
+                <button onclick="app.closeBreakingNewsModal()" class="text-slate-400 hover:text-slate-700 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="app.saveBreakingNewsOnly(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Texto de la Barra Roja Superior *</label>
+                    <textarea id="quick-breaking-input" rows="3" required placeholder="Escribí el alerta urgente que aparece arriba de todo..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="app.closeBreakingNewsModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600">Cancelar</button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow">
-                        Guardar y Publicar
+                        Actualizar Último Momento
                     </button>
                 </div>
             </form>
@@ -861,12 +904,12 @@
     </div>
 
     <!-- =====================================================================
-         MODAL 4: CONFIGURACIÓN EDITORIAL, RUTAS Y CANAL WHATSAPP
+         MODAL 4: CONFIGURACIÓN EDITORIAL, DIVISAS, RUTAS Y CANAL WHATSAPP
          ===================================================================== -->
     <div id="branding-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-8">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                <h3 class="font-bold text-lg text-slate-900">Identidad, Rutas y Servicios</h3>
+                <h3 class="font-bold text-lg text-slate-900">Identidad, Divisas y Rutas</h3>
                 <button onclick="app.closeBrandingModal()" class="text-slate-400 hover:text-slate-700 p-1">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -887,11 +930,30 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Título Banner Superior</label>
-                        <input type="text" id="ad-top-title-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="ad-top-title-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Bajada Banner Superior</label>
-                        <input type="text" id="ad-top-sub-input" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="ad-top-sub-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Cotizaciones y Divisas</h4>
+                        <button type="button" onclick="app.fetchLiveFinancialRates(true)" class="text-xs font-bold text-indigo-700 hover:underline">
+                            Actualizar Dólar en Vivo
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Cotización Soja Rosario</label>
+                            <input type="text" id="soja-value-input" placeholder="Ej. US$ 315/tn" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Dato Extra (Ej. Riesgo País / Euro)</label>
+                            <input type="text" id="extra-finance-input" placeholder="Ej. Euro: $1.310,00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        </div>
                     </div>
                 </div>
 
@@ -1246,7 +1308,7 @@
                     <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
                     <div>
                         <h3 class="font-bold text-base">Redactor IA & Motor Automático</h3>
-                        <p class="text-[11px] text-slate-400">Sincronización cada 15 min • Firma: Redacción El Vocero</p>
+                        <p class="text-[11px] text-slate-400">Actualización automática cada 15 min • Firma: Redacción El Vocero</p>
                     </div>
                 </div>
                 <button onclick="app.closeAIDrawer()" class="text-slate-400 hover:text-white p-1">
@@ -1262,7 +1324,7 @@
                     Borradores (<span id="drawer-drafts-tab-count">0</span>)
                 </button>
                 <button id="ai-tab-feeds" onclick="app.switchAIDrawerTab('feeds')" class="px-3.5 py-2 text-xs font-bold rounded-t-lg text-slate-600">
-                    Portales y Auto 15m
+                    Auto 15m y Limpieza
                 </button>
             </div>
 
@@ -1327,17 +1389,28 @@
                     <div id="drafts-list-container" class="space-y-3"></div>
                 </div>
 
-                <!-- PESTAÑA 3: PORTALES CONECTADOS Y AUTO 15M -->
+                <!-- PESTAÑA 3: MOTOR AUTOMÁTICO Y LIMPIEZA -->
                 <div id="ai-panel-feeds" class="hidden space-y-4">
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <div class="text-xs font-extrabold text-emerald-900">Sincronización Automática cada 15m</div>
-                            <div class="text-[11px] text-emerald-700">Monitoreo activo en Rosario y todo el Cordón Sur</div>
+                            <div class="text-xs font-extrabold text-emerald-900">Buscar Noticias Nuevas Ahora</div>
+                            <div class="text-[11px] text-emerald-700">Busca en tiempo real las últimas notas de las 6 ciudades</div>
                         </div>
                         <button onclick="app.runRegionalNewsSync(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-lg">
                             Buscar Ahora
                         </button>
                     </div>
+
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-extrabold text-rose-900">Reiniciar Portada de Cero</div>
+                            <div class="text-[11px] text-rose-700">Borra todas las notas viejas y carga 6 noticias frescas (1 por ciudad)</div>
+                        </div>
+                        <button onclick="app.resetAndLoadFreshNews()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-lg">
+                            Limpiar y Cargar Nuevas
+                        </button>
+                    </div>
+
                     <div id="feeds-list-container" class="space-y-2.5"></div>
                 </div>
             </div>
@@ -1354,18 +1427,18 @@
          ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        // Configuración Firebase (completar con tus credenciales de Firebase Console al desplegar)
-        const userfirebaseConfig = {
-  apiKey: "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBcxoVHAFmo",
-  authDomain: "el-vocero-portal.firebaseapp.com",
-  projectId: "el-vocero-portal",
-  storageBucket: "el-vocero-portal.firebasestorage.app",
-  messagingSenderId: "763921892115",
-  appId: "1:763921892115:web:eb286adb4c14c30a6210e6"
-};
+        // Credenciales de Firebase de El Vocero
+        const userFirebaseConfig = {
+            apiKey: "AIzaSyD1gKe-VnQLoa3OP1vlf3esYBCxoVHAFmo",
+            authDomain: "el-vocero-portal.firebaseapp.com",
+            projectId: "el-vocero-portal",
+            storageBucket: "el-vocero-portal.firebasestorage.app",
+            messagingSenderId: "763921892115",
+            appId: "1:763921892115:web:eb286adb4c14c30a6210e6"
+        };
 
         const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 
@@ -1434,123 +1507,14 @@
                 { id: 'feed_al_1', name: 'Cobertura Alvear', locality: 'Alvear', category: 'Economía', autoPublish: true },
                 { id: 'feed_fi_1', name: 'Cobertura Fighiera', locality: 'Fighiera', category: 'Locales', autoPublish: true }
             ],
-            articles: [
-                {
-                    id: 1001,
-                    title: 'Avanzan las obras de repavimentación e iluminación LED sobre la Ruta Provincial 21 en Arroyo Seco',
-                    subtitle: 'Los trabajos buscan agilizar la circulación vehicular y reforzar la seguridad vial en los accesos norte y sur de la ciudad.',
-                    locality: 'Arroyo Seco',
-                    category: 'Locales',
-                    placement: 'hero',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 25 min',
-                    createdAt: Date.now() - 1500000,
-                    views: 420,
-                    image: '',
-                    content: [
-                        'Con maquinaria pesada y cuadrillas técnicas desplegadas en distintos frentes, continúan a buen ritmo las tareas de mejora vial sobre el corredor de la Ruta Provincial 21 a su paso por Arroyo Seco.',
-                        'El plan integral contempla bacheo profundo, demarcación horizontal y la colocación de nuevas luminarias LED de alta potencia en cruces estratégicos y paradas del transporte interurbano.',
-                        'Desde el área de Obras Públicas solicitaron circular con precaución en los tramos señalizados durante el horario diurno.'
-                    ]
-                },
-                {
-                    id: 1002,
-                    title: 'Rosario refuerza el operativo de seguridad y control urbano en los accesos del sur',
-                    subtitle: 'Se sumaron nuevos móviles y puestos de monitoreo preventivo en coordinación con localidades vecinas del cordón industrial.',
-                    locality: 'Rosario',
-                    category: 'Política',
-                    placement: 'grid',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 1 hora',
-                    createdAt: Date.now() - 3600000,
-                    views: 315,
-                    image: '',
-                    content: [
-                        'Autoridades provinciales y municipales pusieron en marcha una nueva etapa de patrullaje preventivo en la zona sur de Rosario y su conexión directa con Villa Gobernador Gálvez, Alvear y Pueblo Esther.',
-                        'El esquema incluye controles vehiculares rotativos y seguimiento en tiempo real mediante cámaras lectoras de patentes ubicadas en los corredores principales.'
-                    ]
-                },
-                {
-                    id: 1003,
-                    title: 'General Lagos impulsa un nuevo polo tecnológico y capacitaciones gratuitas para jóvenes',
-                    subtitle: 'La propuesta ofrece cursos de programación, robótica y herramientas digitales con rápida salida laboral en la región.',
-                    locality: 'General Lagos',
-                    category: 'Sociedad',
-                    placement: 'grid',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 2 horas',
-                    createdAt: Date.now() - 7200000,
-                    views: 260,
-                    image: '',
-                    content: [
-                        'Con una amplia convocatoria de estudiantes de toda la región, General Lagos presentó el cronograma anual de talleres tecnológicos abiertos a la comunidad.',
-                        'Las inscripciones permanecen abiertas tanto para residentes locales como para vecinos de Arroyo Seco y Pueblo Esther.'
-                    ]
-                },
-                {
-                    id: 1004,
-                    title: 'Pueblo Esther prepara un fin de semana cultural y gastronómico frente al río Paraná',
-                    subtitle: 'Habrá feria de emprendedores, música en vivo y propuestas recreativas para toda la familia con entrada libre.',
-                    locality: 'Pueblo Esther',
-                    category: 'Sociedad',
-                    placement: 'grid',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 3 horas',
-                    createdAt: Date.now() - 10800000,
-                    views: 195,
-                    image: '',
-                    content: [
-                        'La costanera de Pueblo Esther volverá a ser punto de encuentro regional este fin de semana con una nueva edición del paseo gastronómico y artesanal.',
-                        'Desde la organización confirmaron que participarán más de sesenta feriantes y artistas locales.'
-                    ]
-                },
-                {
-                    id: 1005,
-                    title: 'Expansión logística en el parque industrial de Alvear genera nuevas oportunidades de empleo',
-                    subtitle: 'Empresas metalmecánicas y de transporte anunciaron inversiones para ampliar sus naves operativas durante este semestre.',
-                    locality: 'Alvear',
-                    category: 'Economía',
-                    placement: 'grid',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 4 horas',
-                    createdAt: Date.now() - 14400000,
-                    views: 240,
-                    image: '',
-                    content: [
-                        'El corredor productivo de Alvear continúa consolidándose como uno de los motores económicos del sur santafesino con la radicación y ampliación de firmas logísticas.',
-                        'Las búsquedas laborales se orientan principalmente a operarios técnicos, choferes y personal administrativo.'
-                    ]
-                },
-                {
-                    id: 1006,
-                    title: 'Fighiera renueva espacios verdes y suma equipamiento deportivo en plazas barriales',
-                    subtitle: 'Se instalaron juegos integradores, estaciones aeróbicas y nuevos senderos peatonales para los vecinos.',
-                    locality: 'Fighiera',
-                    category: 'Deportes',
-                    placement: 'grid',
-                    author: 'Redacción El Vocero',
-                    publishedAt: 'Hace 5 horas',
-                    createdAt: Date.now() - 18000000,
-                    views: 175,
-                    image: '',
-                    content: [
-                        'Con el objetivo de promover el deporte al aire libre y el encuentro comunitario, Fighiera inauguró mejoras integrales en sus espacios públicos.',
-                        'Los trabajos incluyeron forestación, veredas perimetrales e iluminación nocturna.'
-                    ]
-                }
-            ]
+            articles: []
         };
-
-        const FINANCIAL_DATA = [
-            { label: 'Dólar Oficial', value: '$1.045,00', trend: '+0.4%', up: true },
-            { label: 'Dólar Blue', value: '$1.215,00', trend: '-0.8%', up: false },
-            { label: 'Soja Rosario', value: 'US$ 312/tn', trend: '+1.2%', up: true }
-        ];
 
         const app = {
             db: null,
             auth: null,
             firebaseReady: false,
+            cloudArticlesLoaded: false,
             autoSyncEnabled: true,
             nextSyncTimestamp: Date.now() + SYNC_INTERVAL_MS,
             isSyncingNews: false,
@@ -1562,7 +1526,7 @@
                 adminUser: 'admin',
                 adminPass: 'vocero2026',
                 editMode: false,
-                activeView: 'home', // 'home' | 'article' | 'pharmacies' | 'advertising' | 'commerce'
+                activeView: 'home',
                 selectedCategory: 'Portada',
                 selectedLocality: 'Todas',
                 selectedPharmacyZone: 'Todas las zonas',
@@ -1570,6 +1534,15 @@
                 searchQuery: '',
                 activeArticleId: null,
                 brand: { ...INITIAL_SEED.brand },
+                financeSettings: {
+                    soja: 'US$ 315/tn',
+                    extra: ''
+                },
+                liveRates: [
+                    { label: 'Dólar Oficial', buy: '', sell: '$1.075,00' },
+                    { label: 'Dólar Blue', buy: '', sell: '$1.225,00' },
+                    { label: 'Dólar MEP', buy: '', sell: '$1.185,00' }
+                ],
                 routesStatus: { rp21: 'Tránsito Normal', autopista: 'Normal' },
                 whatsappChannelUrl: 'https://whatsapp.com/channel',
                 pharmacyDuty: { ...INITIAL_SEED.pharmacyDuty },
@@ -1579,7 +1552,7 @@
                 customAds: [...INITIAL_SEED.customAds],
                 adInquiries: [],
                 ads: { ...INITIAL_SEED.ads },
-                articles: [...INITIAL_SEED.articles],
+                articles: [],
                 drafts: [],
                 feeds: [...INITIAL_SEED.feeds]
             },
@@ -1594,14 +1567,16 @@
                 this.handleHashNavigation();
 
                 this.fetchLiveWeather();
+                this.fetchLiveFinancialRates(false);
                 await this.initFirebase();
                 this.startAutoSyncScheduler();
 
                 setInterval(() => this.syncDailyPharmacyDuty(true), 60000);
+                setInterval(() => this.fetchLiveFinancialRates(false), SYNC_INTERVAL_MS);
             },
 
             // =================================================================
-            // CONEXIÓN CON FIREBASE CLOUD (CON RESPALDO SEGURO EN MEMORIA)
+            // CONEXIÓN CON FIREBASE CLOUD
             // =================================================================
             getCloudPaths() {
                 if (typeof __app_id !== 'undefined' && __app_id) {
@@ -1653,6 +1628,7 @@
                     if (snap.exists()) {
                         const data = snap.data();
                         if (data.brand) this.state.brand = data.brand;
+                        if (data.financeSettings) this.state.financeSettings = data.financeSettings;
                         if (data.ads) this.state.ads = data.ads;
                         if (data.pharmacyDuty) this.state.pharmacyDuty = data.pharmacyDuty;
                         if (Array.isArray(data.pharmaciesList) && data.pharmaciesList.length >= 20) {
@@ -1668,42 +1644,39 @@
                         if (data.adminPass) this.state.adminPass = data.adminPass;
 
                         this.syncDailyPharmacyDuty(false);
+                        this.renderDateAndFinancials();
                         this.renderAll();
                         if (this.state.activeView === 'pharmacies') this.renderPharmaciesPage();
                         if (this.state.activeView === 'commerce') this.renderCommercePage();
                         if (window.lucide) window.lucide.createIcons();
                     } else {
-                        await this.seedInitialFirestoreData();
+                        await this.saveSettingsToCloud();
                     }
                 }, (err) => console.debug('Firestore settings:', err));
 
-                onSnapshot(articlesCol, (snapshot) => {
+                onSnapshot(articlesCol, async (snapshot) => {
+                    this.cloudArticlesLoaded = true;
                     const cloudArticles = [];
                     snapshot.forEach((docSnap) => {
                         const art = docSnap.data();
                         if (art && art.id) {
+                            art.docId = docSnap.id;
                             art.author = 'Redacción El Vocero';
                             cloudArticles.push(art);
                         }
                     });
-                    if (cloudArticles.length > 0) {
-                        cloudArticles.sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id));
-                        this.state.articles = cloudArticles;
-                        this.renderArticles();
-                        this.renderMostRead();
-                        if (window.lucide) window.lucide.createIcons();
+
+                    cloudArticles.sort((a, b) => (b.createdAt || b.id) - (a.createdAt || a.id));
+                    this.state.articles = cloudArticles;
+                    this.renderArticles();
+                    this.renderMostRead();
+                    if (window.lucide) window.lucide.createIcons();
+
+                    // Si la base quedó vacía, buscar automáticamente noticias reales frescas
+                    if (cloudArticles.length === 0 && !this.isSyncingNews) {
+                        this.runRegionalNewsSync(false);
                     }
                 }, (err) => console.debug('Firestore articles:', err));
-            },
-
-            async seedInitialFirestoreData() {
-                if (!this.firebaseReady) return;
-                try {
-                    await this.saveSettingsToCloud();
-                    for (const art of this.state.articles) {
-                        await this.saveArticleToCloud(art);
-                    }
-                } catch (e) {}
             },
 
             async saveSettingsToCloud() {
@@ -1712,6 +1685,7 @@
                     const { settingsDoc } = this.getCloudPaths();
                     await setDoc(settingsDoc, {
                         brand: this.state.brand,
+                        financeSettings: this.state.financeSettings,
                         ads: this.state.ads,
                         pharmacyDuty: this.state.pharmacyDuty,
                         pharmaciesList: this.state.pharmaciesList,
@@ -1731,13 +1705,193 @@
                 if (!this.firebaseReady) return;
                 try {
                     const { articlesCol } = this.getCloudPaths();
-                    const cleanArticle = { ...article, author: 'Redacción El Vocero' };
-                    await setDoc(doc(articlesCol, String(cleanArticle.id)), cleanArticle);
+                    const docKey = String(article.docId || article.id);
+                    const cleanArticle = { ...article, docId: docKey, author: 'Redacción El Vocero' };
+                    await setDoc(doc(articlesCol, docKey), cleanArticle);
                 } catch (e) {}
             },
 
+            async deleteArticleFromCloud(article) {
+                if (!this.firebaseReady || !article) return;
+                try {
+                    const { articlesCol } = this.getCloudPaths();
+                    const docKey = String(article.docId || article.id);
+                    await deleteDoc(doc(articlesCol, docKey));
+                } catch (e) {
+                    console.debug('Error al borrar nota:', e);
+                }
+            },
+
             // =================================================================
-            // NAVEGACIÓN PRINCIPAL (INICIO REPARADO Y VISTAS INTERNAS)
+            // ELIMINAR NOTICIAS (INDIVIDUAL O TODAS)
+            // =================================================================
+            async deleteSingleArticle(articleId, event) {
+                if (event && typeof event.stopPropagation === 'function') {
+                    event.stopPropagation();
+                }
+                const target = this.state.articles.find(a => String(a.id) === String(articleId));
+                if (!target) return;
+
+                if (!confirm(`¿Seguro que querés eliminar la noticia "${target.title}"?`)) return;
+
+                this.state.articles = this.state.articles.filter(a => String(a.id) !== String(articleId));
+                await this.deleteArticleFromCloud(target);
+
+                if (this.state.activeView === 'article' && String(this.state.activeArticleId) === String(articleId)) {
+                    this.goHome();
+                } else {
+                    this.renderArticles();
+                    this.renderMostRead();
+                }
+                if (window.lucide) window.lucide.createIcons();
+                this.showToast('Noticia eliminada.');
+            },
+
+            async deleteActiveArticle() {
+                if (this.state.activeArticleId) {
+                    await this.deleteSingleArticle(this.state.activeArticleId);
+                }
+            },
+
+            async deleteEditingArticle() {
+                const editId = document.getElementById('edit-article-id').value;
+                if (!editId) return;
+                this.closeArticleEditorModal();
+                await this.deleteSingleArticle(editId);
+            },
+
+            async deleteAllArticles() {
+                if (!confirm('¿Querés eliminar TODAS las noticias publicadas ahora mismo?')) return;
+
+                const copy = [...this.state.articles];
+                this.state.articles = [];
+                this.renderArticles();
+                this.renderMostRead();
+
+                for (const art of copy) {
+                    await this.deleteArticleFromCloud(art);
+                }
+                this.showToast('Todas las noticias fueron eliminadas.');
+            },
+
+            async resetAndLoadFreshNews() {
+                this.showToast('Limpiando notas viejas y cargando noticias nuevas...');
+                try {
+                    const res = await fetch('/api/cron-noticias?limpiar=1');
+                    const data = await res.json();
+                    if (data.ok) {
+                        this.showToast(`Listo: ${data.publishedCount || 0} noticias nuevas publicadas.`);
+                        this.closeAIDrawer();
+                    } else {
+                        this.showToast(data.error || 'No se pudieron actualizar las noticias.');
+                    }
+                } catch (e) {
+                    this.showToast('Error al conectar con el motor de noticias.');
+                }
+            },
+
+            // =================================================================
+            // DIVISAS EN TIEMPO REAL (DOLARAPI) + PERSONALIZACIÓN
+            // =================================================================
+            async fetchLiveFinancialRates(manual = false) {
+                try {
+                    const res = await fetch('https://dolarapi.com/v1/dolares');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!Array.isArray(data)) return;
+
+                    const formatARS = (num) =>
+                        Number(num || 0).toLocaleString('es-AR', {
+                            style: 'currency',
+                            currency: 'ARS',
+                            minimumFractionDigits: 2
+                        });
+
+                    const oficial = data.find(d => d.casa === 'oficial');
+                    const blue = data.find(d => d.casa === 'blue');
+                    const mep = data.find(d => d.casa === 'bolsa');
+                    const tarjeta = data.find(d => d.casa === 'tarjeta');
+
+                    const rates = [];
+                    if (oficial) rates.push({ label: 'Dólar Oficial', buy: formatARS(oficial.compra), sell: formatARS(oficial.venta) });
+                    if (blue) rates.push({ label: 'Dólar Blue', buy: formatARS(blue.compra), sell: formatARS(blue.venta) });
+                    if (mep) rates.push({ label: 'Dólar MEP', buy: '', sell: formatARS(mep.venta) });
+                    if (tarjeta) rates.push({ label: 'Dólar Tarjeta', buy: '', sell: formatARS(tarjeta.venta) });
+
+                    if (rates.length > 0) {
+                        this.state.liveRates = rates;
+                        this.renderDateAndFinancials();
+                        if (manual) this.showToast('Cotizaciones del dólar actualizadas en vivo.');
+                    }
+                } catch (e) {}
+            },
+
+            renderDateAndFinancials() {
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('es-AR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                const dateEl = document.getElementById('current-date-label');
+                if (dateEl) dateEl.textContent = dateStr;
+
+                const footerYear = document.getElementById('footer-year');
+                if (footerYear) footerYear.textContent = now.getFullYear();
+
+                const items = [...(this.state.liveRates || [])];
+                if (this.state.financeSettings?.soja) {
+                    items.push({ label: 'Soja Rosario', buy: '', sell: this.state.financeSettings.soja });
+                }
+                if (this.state.financeSettings?.extra) {
+                    items.push({ label: '', buy: '', sell: this.state.financeSettings.extra });
+                }
+
+                const html = items.map(f => `
+                    <span class="inline-flex items-center gap-1.5">
+                        ${f.label ? `<span class="text-slate-400 font-semibold">${this.escapeHtml(f.label)}:</span>` : ''}
+                        ${f.buy ? `<span class="text-slate-300">C: ${this.escapeHtml(f.buy)}</span>` : ''}
+                        <strong class="text-emerald-400 font-extrabold">${f.buy ? 'V: ' : ''}${this.escapeHtml(f.sell)}</strong>
+                    </span>
+                `).join('<span class="text-slate-700">|</span>');
+
+                const barEl = document.getElementById('financial-ticker-bar');
+                if (barEl) barEl.innerHTML = html;
+
+                const timeEl = document.getElementById('financial-updated-time');
+                if (timeEl) {
+                    const hhmm = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                    timeEl.textContent = `Actualizado ${hhmm} hs`;
+                }
+            },
+
+            // =================================================================
+            // EDICIÓN RÁPIDA DE ÚLTIMO MOMENTO
+            // =================================================================
+            openBreakingNewsModal() {
+                const input = document.getElementById('quick-breaking-input');
+                if (input) input.value = this.state.brand.breaking || '';
+                document.getElementById('breaking-news-modal').classList.remove('hidden');
+            },
+
+            closeBreakingNewsModal() {
+                document.getElementById('breaking-news-modal').classList.add('hidden');
+            },
+
+            async saveBreakingNewsOnly(event) {
+                event.preventDefault();
+                const text = document.getElementById('quick-breaking-input').value.trim();
+                if (!text) return;
+                this.state.brand.breaking = text;
+                await this.saveSettingsToCloud();
+                this.renderBrandAndAds();
+                this.closeBreakingNewsModal();
+                this.showToast('Barra de Último Momento actualizada.');
+            },
+
+            // =================================================================
+            // NAVEGACIÓN PRINCIPAL
             // =================================================================
             goHome(event) {
                 if (event && typeof event.preventDefault === 'function') {
@@ -1825,7 +1979,7 @@
             },
 
             // =================================================================
-            // CLIMA EN VIVO (OPEN-METEO ARROYO SECO) Y SEO / OPEN GRAPH
+            // CLIMA EN VIVO Y SEO / OPEN GRAPH
             // =================================================================
             async fetchLiveWeather() {
                 try {
@@ -1886,14 +2040,8 @@
                             "@type": "Place",
                             "name": `${article.locality || 'Arroyo Seco'}, Santa Fe, Argentina`
                         },
-                        "author": {
-                            "@type": "Organization",
-                            "name": "Redacción El Vocero"
-                        },
-                        "publisher": {
-                            "@type": "Organization",
-                            "name": "El Vocero"
-                        }
+                        "author": { "@type": "Organization", "name": "Redacción El Vocero" },
+                        "publisher": { "@type": "Organization", "name": "El Vocero" }
                     };
                     if (article.image) schema.image = [article.image];
                     jsonLdEl.textContent = JSON.stringify(schema);
@@ -1903,32 +2051,6 @@
             // =================================================================
             // RENDERIZADO DE PORTADA, SECCIONES Y TARJETAS
             // =================================================================
-            renderDateAndFinancials() {
-                const now = new Date();
-                const dateStr = now.toLocaleDateString('es-AR', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric'
-                });
-                const dateEl = document.getElementById('current-date-label');
-                if (dateEl) dateEl.textContent = dateStr;
-
-                const footerYear = document.getElementById('footer-year');
-                if (footerYear) footerYear.textContent = now.getFullYear();
-
-                const finEl = document.getElementById('financial-ticker');
-                if (finEl) {
-                    finEl.innerHTML = FINANCIAL_DATA.map(f => `
-                        <span class="inline-flex items-center gap-1">
-                            <span class="opacity-80">${f.label}:</span>
-                            <strong class="text-white">${f.value}</strong>
-                            <span class="text-[10px] ${f.up ? 'text-emerald-300' : 'text-amber-300'}">${f.trend}</span>
-                        </span>
-                    `).join('');
-                }
-            },
-
             renderNavigation() {
                 const catContainer = document.getElementById('categories-nav-container');
                 if (catContainer) {
@@ -1957,9 +2079,7 @@
 
             selectCategory(cat) {
                 this.state.selectedCategory = cat;
-                try {
-                    history.replaceState(null, '', window.location.pathname + window.location.search);
-                } catch (e) {}
+                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
                 this.switchMainView('home');
                 this.renderNavigation();
                 this.renderArticles();
@@ -1968,9 +2088,7 @@
 
             selectLocality(loc) {
                 this.state.selectedLocality = loc;
-                try {
-                    history.replaceState(null, '', window.location.pathname + window.location.search);
-                } catch (e) {}
+                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
                 this.switchMainView('home');
                 this.renderNavigation();
                 this.renderArticles();
@@ -2038,9 +2156,13 @@
                 if (filtered.length === 0) {
                     heroContainer.innerHTML = '';
                     gridContainer.innerHTML = `
-                        <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-                            <p class="font-bold text-slate-800 text-sm">No se encontraron noticias con los filtros actuales.</p>
-                            <button onclick="app.goHome(event)" class="text-xs font-bold text-red-700 hover:underline">Volver a ver todas las noticias</button>
+                        <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+                            <p class="font-bold text-slate-800 text-sm">No hay noticias publicadas en este momento.</p>
+                            ${this.state.isAuthenticated ? `
+                                <button onclick="app.runRegionalNewsSync(true)" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                                    Buscar noticias reales ahora
+                                </button>
+                            ` : ''}
                         </div>
                     `;
                     return;
@@ -2049,7 +2171,6 @@
                 const heroArticle = filtered.find(a => a.placement === 'hero') || filtered[0];
                 const remainingArticles = filtered.filter(a => a.id !== heroArticle.id);
 
-                // Hero Card (Si no tiene imagen, se adapta sin mostrar placeholder)
                 const hasHeroImage = Boolean(heroArticle.image && heroArticle.image.trim());
                 heroContainer.innerHTML = `
                     <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition group">
@@ -2067,9 +2188,14 @@
                                     <span class="text-xs font-bold text-red-700">${this.escapeHtml(heroArticle.category)}</span>
                                 </div>
                                 ${this.state.isAuthenticated ? `
-                                    <button onclick="app.openArticleEditorModal(${heroArticle.id})" class="inline-flex items-center gap-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-2.5 py-1 rounded-lg">
-                                        <i data-lucide="edit-3" class="w-3 h-3"></i> Editar
-                                    </button>
+                                    <div class="flex items-center gap-1.5">
+                                        <button onclick="app.openArticleEditorModal(${heroArticle.id})" class="inline-flex items-center gap-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-2.5 py-1 rounded-lg">
+                                            <i data-lucide="edit-3" class="w-3 h-3"></i> Editar
+                                        </button>
+                                        <button onclick="app.deleteSingleArticle(${heroArticle.id}, event)" class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-2.5 py-1 rounded-lg">
+                                            <i data-lucide="trash-2" class="w-3 h-3"></i> Eliminar
+                                        </button>
+                                    </div>
                                 ` : ''}
                             </div>
                             <h2 onclick="app.openArticleReader(${heroArticle.id})" class="cursor-pointer font-editorial text-2xl sm:text-3xl font-black text-slate-950 group-hover:text-red-700 transition leading-tight">
@@ -2086,7 +2212,6 @@
                     </article>
                 `;
 
-                // Anuncios personalizados en portada o por ciudad
                 const customAdsContainer = document.getElementById('home-custom-ads-container');
                 if (customAdsContainer) {
                     const activeAds = (this.state.customAds || []).filter(ad => {
@@ -2106,7 +2231,6 @@
                     `).join('');
                 }
 
-                // Grid Cards (Sin placeholder si no tiene imagen)
                 gridContainer.innerHTML = remainingArticles.map(art => {
                     const hasImg = Boolean(art.image && art.image.trim());
                     return `
@@ -2118,7 +2242,7 @@
                                     </div>
                                 ` : ''}
                                 <div class="p-4 sm:p-5 space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
                                         <div class="flex items-center gap-1.5">
                                             <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-900 text-white px-2 py-0.5 rounded">
                                                 ${this.escapeHtml(art.locality || 'Región')}
@@ -2126,9 +2250,14 @@
                                             <span class="text-[11px] font-bold text-red-700">${this.escapeHtml(art.category)}</span>
                                         </div>
                                         ${this.state.isAuthenticated ? `
-                                            <button onclick="app.openArticleEditorModal(${art.id})" class="text-[11px] bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded">
-                                                Editar
-                                            </button>
+                                            <div class="flex items-center gap-1">
+                                                <button onclick="app.openArticleEditorModal(${art.id})" class="text-[11px] bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-2 py-0.5 rounded">
+                                                    Editar
+                                                </button>
+                                                <button onclick="app.deleteSingleArticle(${art.id}, event)" class="text-[11px] bg-rose-600 hover:bg-rose-700 text-white font-bold px-2 py-0.5 rounded">
+                                                    Borrar
+                                                </button>
+                                            </div>
                                         ` : ''}
                                     </div>
                                     <h3 onclick="app.openArticleReader(${art.id})" class="cursor-pointer font-editorial text-lg font-black text-slate-950 group-hover:text-red-700 transition leading-snug">
@@ -2155,6 +2284,11 @@
                     .sort((a, b) => (b.views || 0) - (a.views || 0))
                     .slice(0, 5);
 
+                if (top.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-slate-500">Sin lecturas registradas aún.</p>`;
+                    return;
+                }
+
                 container.innerHTML = top.map((art, idx) => `
                     <div onclick="app.openArticleReader(${art.id})" class="cursor-pointer flex items-start gap-3 group">
                         <span class="font-editorial text-2xl font-black text-slate-200 group-hover:text-red-600 transition leading-none">
@@ -2174,16 +2308,14 @@
             // PÁGINA INTERNA DE LECTURA DE NOTICIA + AUDIO + WHATSAPP
             // =================================================================
             openArticleReader(articleId, updateHash = true) {
-                const article = this.state.articles.find(a => a.id === articleId);
+                const article = this.state.articles.find(a => String(a.id) === String(articleId));
                 if (!article) return;
 
-                this.state.activeArticleId = articleId;
+                this.state.activeArticleId = article.id;
                 article.views = (article.views || 0) + 1;
 
                 if (updateHash) {
-                    try {
-                        window.location.hash = `noticia-${articleId}`;
-                    } catch (e) {}
+                    try { window.location.hash = `noticia-${article.id}`; } catch (e) {}
                 }
 
                 this.switchMainView('article');
@@ -2196,7 +2328,9 @@
                 document.getElementById('reader-date-meta').textContent = `${article.publishedAt || 'Hoy'} • Edición Regional`;
 
                 const editBtn = document.getElementById('reader-edit-btn');
+                const delBtn = document.getElementById('reader-delete-btn');
                 if (editBtn) editBtn.classList.toggle('hidden', !this.state.isAuthenticated);
+                if (delBtn) delBtn.classList.toggle('hidden', !this.state.isAuthenticated);
 
                 const imgWrapper = document.getElementById('reader-image-wrapper');
                 const imgEl = document.getElementById('reader-image');
@@ -2227,7 +2361,6 @@
                     return html;
                 }).join('');
 
-                // Notas relacionadas
                 const relatedGrid = document.getElementById('reader-related-grid');
                 if (relatedGrid) {
                     const related = this.state.articles.filter(a => a.id !== article.id).slice(0, 4);
@@ -2823,7 +2956,7 @@
             },
 
             // =================================================================
-            // EDITOR MANUAL DE NOTICIAS Y SUBIDA DE FOTOS DESDE PC / CELULAR
+            // EDITOR MANUAL DE NOTICIAS
             // =================================================================
             openArticleEditorModal(articleId = null) {
                 const heading = document.getElementById('article-editor-heading');
@@ -2836,9 +2969,10 @@
                 const imgInput = document.getElementById('art-image-input');
                 const imgPreview = document.getElementById('art-image-preview');
                 const bodyInput = document.getElementById('art-body-input');
+                const modalDelBtn = document.getElementById('modal-delete-article-btn');
 
                 if (articleId) {
-                    const art = this.state.articles.find(a => a.id === articleId);
+                    const art = this.state.articles.find(a => String(a.id) === String(articleId));
                     if (!art) return;
                     heading.textContent = 'Editar Noticia';
                     idInput.value = art.id;
@@ -2849,6 +2983,7 @@
                     placeInput.value = art.placement || 'grid';
                     imgInput.value = art.image || '';
                     bodyInput.value = Array.isArray(art.content) ? art.content.join('\n\n') : (art.content || '');
+                    if (modalDelBtn) modalDelBtn.classList.remove('hidden');
                     if (art.image && art.image.trim()) {
                         imgPreview.src = art.image;
                         imgPreview.classList.remove('hidden');
@@ -2868,6 +3003,7 @@
                     imgPreview.src = '';
                     imgPreview.classList.add('hidden');
                     bodyInput.value = '';
+                    if (modalDelBtn) modalDelBtn.classList.add('hidden');
                 }
 
                 document.getElementById('article-editor-modal').classList.remove('hidden');
@@ -2939,13 +3075,13 @@
 
             async saveArticleFromModal(event) {
                 event.preventDefault();
-                const editId = Number(document.getElementById('edit-article-id').value);
+                const editId = document.getElementById('edit-article-id').value;
                 const title = document.getElementById('art-title-input').value.trim();
                 const subtitle = document.getElementById('art-subtitle-input').value.trim();
                 const locality = document.getElementById('art-locality-input').value;
                 const category = document.getElementById('art-category-input').value;
                 const placement = document.getElementById('art-placement-input').value;
-                const image = document.getElementById('art-image-input').value.trim(); // Vacío si no se subió foto
+                const image = document.getElementById('art-image-input').value.trim();
                 const paragraphs = document.getElementById('art-body-input').value
                     .split(/\n+/)
                     .map(p => p.trim())
@@ -2959,7 +3095,7 @@
 
                 let savedArticle;
                 if (editId) {
-                    const existing = this.state.articles.find(a => a.id === editId);
+                    const existing = this.state.articles.find(a => String(a.id) === String(editId));
                     if (existing) {
                         existing.title = title;
                         existing.subtitle = subtitle;
@@ -2996,7 +3132,7 @@
                 this.closeArticleEditorModal();
                 this.renderArticles();
                 this.renderMostRead();
-                if (this.state.activeView === 'article' && this.state.activeArticleId === savedArticle?.id) {
+                if (this.state.activeView === 'article' && String(this.state.activeArticleId) === String(savedArticle?.id)) {
                     this.openArticleReader(savedArticle.id, false);
                 }
                 if (window.lucide) window.lucide.createIcons();
@@ -3080,7 +3216,7 @@
 
             updateEditModeVisuals() {
                 const label = document.getElementById('edit-mode-label');
-                if (label) label.textContent = `Modo Edición: ${this.state.editMode ? 'ON' : 'OFF'}`;
+                if (label) label.textContent = `Edición: ${this.state.editMode ? 'ON' : 'OFF'}`;
                 document.querySelectorAll('.edit-only-control').forEach(el => {
                     el.classList.toggle('hidden', !this.state.editMode);
                 });
@@ -3091,16 +3227,22 @@
                 const stickyNav = document.getElementById('main-sticky-nav');
                 const addPharmBtn = document.getElementById('add-pharmacy-cpanel-btn');
                 const addComBtn = document.getElementById('add-commerce-cpanel-btn');
+                const clearAllBtn = document.getElementById('clear-all-articles-btn');
+                const breakingQuickBtn = document.getElementById('breaking-quick-edit-btn');
 
                 if (this.state.isAuthenticated) {
                     adminBar.classList.remove('hidden');
                     if (addPharmBtn) addPharmBtn.classList.remove('hidden');
                     if (addComBtn) addComBtn.classList.remove('hidden');
+                    if (clearAllBtn) clearAllBtn.classList.remove('hidden');
+                    if (breakingQuickBtn) breakingQuickBtn.classList.remove('hidden');
                     stickyNav.style.top = '46px';
                 } else {
                     adminBar.classList.add('hidden');
                     if (addPharmBtn) addPharmBtn.classList.add('hidden');
                     if (addComBtn) addComBtn.classList.add('hidden');
+                    if (clearAllBtn) clearAllBtn.classList.add('hidden');
+                    if (breakingQuickBtn) breakingQuickBtn.classList.add('hidden');
                     stickyNav.style.top = '0px';
                     this.state.editMode = false;
                 }
@@ -3108,7 +3250,7 @@
             },
 
             // =================================================================
-            // REDACTOR IA, BORRADORES Y ACTUALIZACIÓN CADA 15 MINUTOS
+            // REDACTOR IA, BORRADORES Y ACTUALIZACIÓN EN TIEMPO REAL
             // =================================================================
             openAIDrawer(tab = 'writer') {
                 this.switchAIDrawerTab(tab);
@@ -3138,7 +3280,7 @@
                 const locality = document.getElementById('ai-locality-select').value;
                 const category = document.getElementById('ai-category-select').value;
                 const topic = document.getElementById('ai-topic-input').value.trim();
-                const image = document.getElementById('ai-image-data').value.trim(); // Sin imagen si no se subió
+                const image = document.getElementById('ai-image-data').value.trim();
 
                 if (!topic) {
                     this.showToast('Ingresá un tema o cable informativo.');
@@ -3238,16 +3380,11 @@
                 setInterval(() => {
                     if (!this.autoSyncEnabled) return;
                     const remaining = Math.max(0, this.nextSyncTimestamp - Date.now());
-                    const mins = String(Math.floor(remaining / 60000)).padStart(2, '0');
-                    const secs = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
-                    const label = document.getElementById('sync-countdown-label');
-                    if (label) label.textContent = `Auto 15m: ${mins}:${secs}`;
-
                     if (remaining <= 0 && !this.isSyncingNews) {
                         this.nextSyncTimestamp = Date.now() + SYNC_INTERVAL_MS;
                         this.runRegionalNewsSync(false);
                     }
-                }, 1000);
+                }, 5000);
             },
 
             async runRegionalNewsSync(manual = false) {
@@ -3256,9 +3393,26 @@
                 this.nextSyncTimestamp = Date.now() + SYNC_INTERVAL_MS;
 
                 if (manual) {
-                    this.showToast('Sincronizando novedades de Rosario y el Cordón Sur...');
+                    this.showToast('Buscando las últimas noticias de Rosario y el Cordón Sur...');
                 }
-                this.isSyncingNews = false;
+
+                try {
+                    const res = await fetch('/api/cron-noticias');
+                    const data = await res.json();
+                    if (manual) {
+                        if (data.ok && data.publishedCount > 0) {
+                            this.showToast(`Se publicaron ${data.publishedCount} noticias nuevas.`);
+                        } else if (data.ok) {
+                            this.showToast(data.message || 'El portal ya tiene las últimas noticias disponibles.');
+                        } else {
+                            this.showToast(data.error || 'No se pudo conectar con el servidor de noticias.');
+                        }
+                    }
+                } catch (e) {
+                    if (manual) this.showToast('Error al buscar noticias nuevas.');
+                } finally {
+                    this.isSyncingNews = false;
+                }
             },
 
             // =================================================================
@@ -3313,6 +3467,8 @@
                 document.getElementById('brand-breaking-input').value = this.state.brand.breaking;
                 document.getElementById('ad-top-title-input').value = this.state.ads.topTitle;
                 document.getElementById('ad-top-sub-input').value = this.state.ads.topSubtitle;
+                document.getElementById('soja-value-input').value = this.state.financeSettings?.soja || 'US$ 315/tn';
+                document.getElementById('extra-finance-input').value = this.state.financeSettings?.extra || '';
                 document.getElementById('route-rp21-input').value = this.state.routesStatus?.rp21 || 'Tránsito Normal';
                 document.getElementById('route-au-input').value = this.state.routesStatus?.autopista || 'Normal';
                 document.getElementById('whatsapp-channel-input').value = this.state.whatsappChannelUrl || 'https://whatsapp.com/channel';
@@ -3330,6 +3486,10 @@
                 this.state.brand.breaking = document.getElementById('brand-breaking-input').value.trim();
                 this.state.ads.topTitle = document.getElementById('ad-top-title-input').value.trim();
                 this.state.ads.topSubtitle = document.getElementById('ad-top-sub-input').value.trim();
+                this.state.financeSettings = {
+                    soja: document.getElementById('soja-value-input').value.trim(),
+                    extra: document.getElementById('extra-finance-input').value.trim()
+                };
                 this.state.routesStatus = {
                     rp21: document.getElementById('route-rp21-input').value,
                     autopista: document.getElementById('route-au-input').value
@@ -3338,8 +3498,9 @@
 
                 await this.saveSettingsToCloud();
                 this.renderBrandAndAds();
+                this.renderDateAndFinancials();
                 this.closeBrandingModal();
-                this.showToast('Configuración editorial guardada.');
+                this.showToast('Configuración editorial y divisas guardadas.');
             },
 
             showToast(message) {
